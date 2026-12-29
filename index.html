@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>ASNB Investment Suite | Hybrid Portfolio, Protection</title>
+<!-- Include Chart.js for visualization -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- Include jsPDF for simple PDF report export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+        :root {
+            --primary: #0284c7;
+            --primary-dark: #0369a1;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+        }
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        header h1 {
+            margin: 0 0 8px 0;
+            color: var(--primary-dark);
+        }
+        header p {
+            color: var(--text-light);
+            margin: 0;
+        }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            margin-bottom: 24px;
+        }
+        .card h2 {
+            margin-top: 0;
+            color: var(--primary-dark);
+            font-size: 1.25rem;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 8px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .input-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: var(--primary-dark);
+        }
+        button.secondary {
+            background-color: var(--success);
+            margin-top: 10px;
+        }
+        button.secondary:hover {
+            background-color: #059669;
+        }
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .result-box {
+            background: #f1f5f9;
+            padding: 16px;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary);
+        }
+        .result-box.profit {
+            border-left-color: var(--success);
+        }
+        .result-box.warning {
+            border-left-color: var(--warning);
+        }
+        .result-box.danger {
+            border-left-color: var(--danger);
+        }
+        .result-box h3 {
+            margin: 0 0 6px 0;
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+        .result-box .value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .two-column {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 380px;
+            margin-top: 20px;
+        }
+        table.asnb-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            margin-top: 10px;
+        }
+        table.asnb-table th, table.asnb-table td {
+            text-align: left;
+            padding: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+        table.asnb-table th {
+            background-color: #f1f5f9;
+            color: var(--text);
+            position: sticky;
+            top: 0;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        .badge-fixed { background-color: #e0f2fe; color: #0369a1; }
+        .badge-variable { background-color: #fef3c7; color: #b45309; }
+        .scrollable-table {
+            max-height: 380px;
+            overflow-y: auto;
+            margin-top: 15px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+        .table-toggle-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .table-toggle-bar select {
+            width: auto;
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+        .scrollable-table { overflow-x: auto; }
+        .asnb-table { min-width: 720px; }
+        @media(max-width: 768px) {
+            .two-column {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+<style>
+:root{--navy:#10243a;--navy2:#173650;--accent:#0e8b83;--accent2:#e8f5f3;--soft:#f4f7fb}
+body{padding:0;background:#f3f6fa}.app-shell{display:flex;min-height:100vh}
+.sidebar{width:260px;flex:0 0 260px;background:linear-gradient(180deg,#10243a,#173650);color:#e8f0f7;padding:24px 16px;box-sizing:border-box;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;gap:12px;align-items:center;padding:4px 8px 28px}
+.brand-mark{width:38px;height:38px;border-radius:12px;background:#ffffff;color:#0e4f88;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;overflow:hidden;padding:4px}
+.brand strong{display:block;font-size:16px}.brand small{color:#a9bdce;font-size:11px}
+.nav-label{font-size:10px;letter-spacing:1.4px;color:#8ca4b8;font-weight:800;padding:15px 10px 7px}
+.nav-item{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:transparent;color:#d8e4ee;padding:12px;border-radius:9px;font-size:13px;font-weight:600;margin:2px 0;border:none;cursor:pointer;}
+.nav-item span{width:20px;text-align:center;font-size:16px;color:#83cfc7}
+.nav-item:hover,.nav-item.active{background:rgba(255,255,255,.12);color:#fff}
+.nav-item.active{box-shadow:inset 3px 0 #20b7a8}
+.sidebar-note{font-size:10px;line-height:1.6;color:#9db1c2;border-top:1px solid rgba(255,255,255,.14);margin:28px 8px 0;padding-top:15px}
+.main-area{flex:1;min-width:0}
+.main-inner{max-width:1440px;padding:28px 34px;margin:0 auto}
+.page-header{text-align:left;margin:0 0 24px;padding:8px 0 18px;border-bottom:1px solid #dce5ed}
+.page-header h1{font-size:27px;color:#173650;margin:0 0 6px 0}
+.page-header p{font-size:13px;color:#64748b;margin:0}
+.module-panel{display:none}
+.module-panel.active{display:block}
+.module-heading{margin:0 0 20px}
+.module-heading h1{font-size:23px;margin:0 0 6px;color:#173650}
+.module-heading p,.hint{font-size:12px;color:#64748b;line-height:1.6}
+.module-panel .card{box-shadow:0 5px 20px rgba(23,54,80,.055);border-color:#e5ebf1}
+.module-panel .card h2{color:#173650}
+.module-panel button:not(.nav-item){background:#0e8b83}
+.module-panel button:not(.nav-item):hover{background:#08756e}
+.module-panel .result-box{border-left-color:#0e8b83}
+.module-panel .result-box.profit{border-left-color:#10a37f}
+.module-panel .result-box.warning{border-left-color:#e3a52e}
+.subheading{color:#173650;margin:22px 0 10px}
+.covr-benefit{width:130px;max-width:100%;padding:8px;border:1px solid #dbe3eb;border-radius:6px;box-sizing:border-box}
+.mobile-top{display:none}
+.chart-container{min-height:300px}
+@media(max-width:900px){.sidebar{width:225px;flex-basis:225px}.main-inner{padding:22px 18px}}
+@media(max-width:680px){.app-shell{display:block}.sidebar{position:fixed;z-index:20;left:-270px;top:0;width:260px;transition:left .2s}.sidebar.open{left:0}.main-inner{padding:16px 12px}.mobile-top{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#fff;border-bottom:1px solid #e5ebf1}.mobile-top button{width:auto;padding:8px 12px;background:#173650;color:#fff;border:none;border-radius:6px}.page-header h1{font-size:22px}.module-heading h1{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+  <div class="brand-mark">
+    <img src="https://www.asnb.com.my/images/logo-asnb.png" alt="ASNB Logo" style="width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"/>
+    <span style="display:none;width:100%;height:100%;align-items:center;justify-content:center;font-weight:900;font-size:11px;color:#0e4f88;">ASNB</span>
+  </div>
+  <div><strong>ASNB Suite</strong><small>Investment &amp; Protection</small></div>
+</div>
+<div class="nav-label">DASHBOARD</div>
+<button class="nav-item active" data-target="module-overview"><span>◫</span> Overview</button>
+<div class="nav-label">ASB INVESTMENT</div>
+<button class="nav-item" data-target="module-fixed"><span>▤</span> Fixed-Variable Calculator</button>
+<button class="nav-item" data-target="module-asb-plus"><span>✦</span> ASB Plus</button>
+<button class="nav-item" data-target="module-target"><span>◎</span> Target</button>
+<div class="nav-label">FINANCIAL PLANNING</div>
+<button class="nav-item" data-target="module-zakat"><span>◉</span> Zakat Calculator</button>
+<button class="nav-item" data-target="module-covr"><span>♡</span> ASNB COVR Hidupmu</button>
+<div class="sidebar-note">Planning estimates only. Confirm product terms, eligibility and fees with ASNB or the relevant provider.</div>
+</aside>
+
+<main class="main-area">
+<div class="mobile-top"><button aria-label="Open menu" id="menuToggle">☰</button><strong>ASNB Investment Suite</strong></div>
+<div class="main-inner" id="mainInner">
+<header class="page-header">
+<h1>ASNB Investment Suite</h1>
+<p>Investment Strategy &amp; Finance Management</p>
+</header>
+
+<!-- 1. OVERVIEW -->
+<section class="module-panel active" id="module-overview">
+<div class="card">
+<h2>Types of ASNB Funds (Overview)</h2>
+<p style="font-size: 0.9rem; color: var(--text-light); margin-top: 0;">ASNB funds are split into Fixed-Price funds (pegged at RM 1.00/unit) and Variable-Price funds (fluctuates based on NAV).</p>
+<table class="asnb-table">
+<thead>
+<tr>
+<th>Fund Category</th>
+<th>Examples</th>
+<th>Price Structure</th>
+<th>Risk Profile</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Fixed-Price Funds</strong></td>
+<td>ASB, ASB 2, ASM, ASM 2 Wawasan, ASM 3</td>
+<td><span class="badge badge-fixed">Fixed @ RM 1.00</span></td>
+<td>Low Risk / Capital Guaranteed</td>
+</tr>
+<tr>
+<td><strong>Variable-Price Funds</strong></td>
+<td>ASN Equity 2, ASN Imbang, ASN Sara, ASN Global</td>
+<td><span class="badge badge-variable">Floating (NAV based)</span></td>
+<td>Medium to High Risk / Growth potential</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="card" style="margin-top:18px;overflow:hidden">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+<div><h2 style="margin-bottom:4px">ASNB Updates &amp; Campaign Highlights</h2><p class="hint" style="margin:0">Official ASNB campaigns and announcements. Offers may be subject to eligibility and availability.</p></div>
+<span class="badge badge-fixed">Official ASNB links</span>
+</div>
+<div id="asnbAd" style="margin-top:14px;padding:22px;border-radius:12px;background:linear-gradient(110deg,#102b43,#17665f);color:#fff;min-height:116px">
+<div id="asnbAdTag" style="font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:#9ce5d9;font-weight:800">FEATURED CAMPAIGN</div>
+<h3 id="asnbAdTitle" style="color:#fff;margin:8px 0">ASB Plus Investment Package</h3>
+<p id="asnbAdText" style="color:#e0f1ef;margin:0 0 12px;font-size:13px">Explore a combination of fixed-price and variable-price funds.</p>
+<a id="asnbAdLink" href="https://www.asnb.com.my/campaign/asb-plus-investment-package" target="_blank" rel="noopener" style="color:#a6f1e5;font-weight:700;font-size:13px">View official details →</a>
+</div>
+<div style="display:flex;gap:7px;justify-content:flex-end;margin-top:10px"><button type="button" class="secondary" id="asnbAdPrev" style="width:auto;padding:7px 12px">Previous</button><button type="button" class="secondary" id="asnbAdNext" style="width:auto;padding:7px 12px">Next</button></div>
+</div>
+</section>
+
+<!-- 2. FIXED-VARIABLE CALCULATOR -->
+<section class="module-panel" id="module-fixed">
+<div class="module-heading"><h1>Fixed-Variable Calculator</h1><p>Compare fixed-price and variable-price investment strategies, scenarios, timing and dividend projections.</p></div>
+<div class="card">
+<h2>Fixed-Price Calculator &amp; Scenario Analysis</h2>
+<div class="form-grid">
+<div class="input-group">
+<label for="monthlyAmount">Person A Monthly DCA (RM)</label>
+<input id="monthlyAmount" type="number" value="200"/>
+</div>
+<div class="input-group">
+<label for="annualLumpSum">Person B Yearly Lump-Sum (RM)</label>
+<input id="annualLumpSum" type="number" value="2400"/>
+</div>
+<div class="input-group">
+<label for="lumpSumMonth">Person B Top-Up Month</label>
+<select id="lumpSumMonth">
+<option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option>
+<option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option>
+<option value="9">September</option><option value="10">October</option><option selected value="11">November</option><option value="12">December</option>
+</select>
+</div>
+<div class="input-group">
+<label for="dividendRate">Expected Dividend Rate (%)</label>
+<input id="dividendRate" step="0.05" type="number" value="6"/>
+</div>
+<div class="input-group">
+<label for="worstRate">Worst-Case Rate (%)</label>
+<input id="worstRate" step="0.05" type="number" value="4.00"/>
+</div>
+<div class="input-group">
+<label for="bestRate">Best-Case Rate (%)</label>
+<input id="bestRate" step="0.05" type="number" value="7.00"/>
+</div>
+<div class="input-group">
+<label for="years">Long-Term Horizon (Years)</label>
+<input id="years" type="number" value="5"/>
+</div>
+</div>
+<button type="button" onclick="calculateAll()">Update All Calculations &amp; Charts</button>
+</div>
+
+<div class="two-column">
+<div class="card" style="margin-bottom:0;">
+<h2>Person A (Monthly DCA Strategy)</h2>
+<div class="results-grid" style="grid-template-columns: 1fr;">
+<div class="result-box"><h3>Total Units / Balance</h3><div class="value" id="aUnits">0.00 Units</div></div>
+<div class="result-box"><h3>Total Invested Capital</h3><div class="value" id="aInvested">RM 0.00</div></div>
+<div class="result-box"><h3>Ending Value (Principal + Div)</h3><div class="value" id="aTotalValue">RM 0.00</div></div>
+<div class="result-box profit"><h3>Total Profit</h3><div class="value" id="aProfit">RM 0.00</div></div>
+</div>
+</div>
+<div class="card" style="margin-bottom:0;">
+<h2>Person B (Yearly Lump-Sum Strategy — <span id="lumpMonthLabel">November</span>)</h2>
+<div class="results-grid" style="grid-template-columns: 1fr;">
+<div class="result-box"><h3>Total Units / Balance</h3><div class="value" id="bUnits">0.00 Units</div></div>
+<div class="result-box"><h3>Total Invested Capital</h3><div class="value" id="bInvested">RM 0.00</div></div>
+<div class="result-box"><h3>Ending Value (Principal + Div)</h3><div class="value" id="bTotalValue">RM 0.00</div></div>
+<div class="result-box profit"><h3>Total Profit</h3><div class="value" id="bProfit">RM 0.00</div></div>
+</div>
+</div>
+</div>
+
+<div class="card" style="margin-top:24px;">
+<h2>Investment Comparison</h2>
+<div class="scrollable-table" style="max-height:none;">
+<table class="asnb-table">
+<thead><tr><th>Metric</th><th>Person A — Monthly DCA</th><th>Person B — Yearly Lump Sum</th><th>Difference (A − B)</th></tr></thead>
+<tbody id="comparisonBody"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card" style="margin-top:24px;">
+<h2>Best / Expected / Worst-Case Scenario Analysis</h2>
+<div class="scrollable-table" style="max-height:none;">
+<table class="asnb-table">
+<thead><tr><th>Scenario</th><th>Dividend Rate</th><th>Person A Ending Value</th><th>Person B Ending Value</th><th>A − B</th></tr></thead>
+<tbody id="scenarioBody"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card" style="margin-top:24px;">
+<h2>Top-Up Timing Comparison</h2>
+<div class="scrollable-table" style="max-height:none;">
+<table class="asnb-table">
+<thead><tr><th>Top-Up Month</th><th>Annual Lump Sum</th><th>Estimated 1st-Year Dividend</th><th>End-of-Year Value</th><th>Difference vs November</th></tr></thead>
+<tbody id="timingComparisonBody"></tbody>
+</table>
+</div>
+<div class="chart-container" style="margin-top:20px;"><canvas id="timingChart"></canvas></div>
+</div>
+
+<div class="card">
+<h2>Growth Visualization &amp; Long-Term Projection</h2>
+<div class="chart-container"><canvas id="growthChart"></canvas></div>
+</div>
+
+<div class="card">
+<h2>Long-Term Investment Projection</h2>
+<div class="scrollable-table" style="max-height:380px;">
+<table class="asnb-table">
+<thead><tr><th>Year</th><th>Person A Invested</th><th>Person A Value</th><th>Person A Profit</th><th>Person B Invested</th><th>Person B Value</th><th>Person B Profit</th></tr></thead>
+<tbody id="projectionBody"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<div class="table-toggle-bar">
+<h2 style="margin:0;border:none;padding:0;">Yearly / Monthly Dividend Table</h2>
+<div>
+<label for="tableMode" style="font-size:0.85rem;font-weight:600;margin-right:5px;">View Mode:</label>
+<select id="tableMode" onchange="calculateAll()">
+<option value="yearly">Yearly Dividend Table</option>
+<option value="monthly">Monthly Dividend Table (First 24 Months)</option>
+</select>
+</div>
+</div>
+<div class="scrollable-table">
+<table class="asnb-table" id="breakdownTable">
+<thead id="breakdownHead"></thead>
+<tbody id="breakdownBody"></tbody>
+</table>
+</div>
+<button type="button" class="secondary" onclick="exportPDFReport()">Export Current Dividend Table to PDF</button>
+</div>
+
+<div class="card">
+<h2>Variable-Price Calculator (NAV-Based)</h2>
+<div class="form-grid">
+<div class="input-group"><label for="varInvestment">Total Investment Amount (RM)</label><input id="varInvestment" type="number" value="5000"/></div>
+<div class="input-group"><label for="buyNav">Purchase NAV Price per Unit (RM)</label><input id="buyNav" step="0.001" type="number" value="1.050"/></div>
+<div class="input-group"><label for="currentNav">Current / Selling NAV Price (RM)</label><input id="currentNav" step="0.001" type="number" value="1.120"/></div>
+<div class="input-group"><label for="varDistRate">Annual Distribution Rate (%)</label><input id="varDistRate" step="0.05" type="number" value="4.50"/></div>
+</div>
+<div class="results-grid">
+<div class="result-box"><h3>Units Purchased</h3><div class="value" id="varUnits">0.00 Units</div></div>
+<div class="result-box"><h3>Current Market Value</h3><div class="value" id="varMarketVal">RM 0.00</div></div>
+<div class="result-box"><h3>Estimated Annual Dividend</h3><div class="value" id="varDividend">RM 0.00</div></div>
+<div class="result-box profit"><h3>Total Gain / Loss (Capital + Div)</h3><div class="value" id="varTotalGain">RM 0.00</div></div>
+</div>
+</div>
+</section>
+
+<!-- 3. ASB PLUS -->
+<section class="module-panel" id="module-asb-plus">
+<div class="module-heading"><h1>ASB Plus Package</h1><p>Simulate promotional bonus dividend campaigns with a fixed lock-in period and fixed/variable fund split.</p></div>
+<div class="card">
+<h2>ASB Plus Investment Inputs</h2>
+<input type="hidden" id="hybridPackage" value="ASB Plus"/>
+<div class="form-grid">
+<div class="input-group"><label for="hybridCapital">Investment Capital (RM)</label><input id="hybridCapital" min="0" type="number" value="10000"/></div>
+<div class="input-group">
+<label for="fixedShare">Fixed-Price Allocation (%)</label>
+<select id="fixedShare">
+<option value="40">40%</option><option selected value="60">60%</option><option value="50">50%</option><option value="70">70%</option>
+</select>
+</div>
+<div class="input-group"><label for="variableShare">Variable-Price Allocation (%)</label><input id="variableShare" readonly type="number" value="40"/></div>
+<div class="input-group"><label for="fixedRate">Estimated Fixed-Price Return (% p.a.)</label><input id="fixedRate" step=".01" type="number" value="5.5"/></div>
+<div class="input-group"><label for="variableRate">Estimated Variable-Price Return (% p.a.)</label><input id="variableRate" step=".01" type="number" value="6"/></div>
+<div class="input-group"><label for="campaignBonus">Campaign Bonus (% p.a.)</label><input id="campaignBonus" step=".01" type="number" value="1"/></div>
+<div class="input-group"><label for="lockPeriod">Lock-in Period (years)</label><input id="lockPeriod" min="0" step="1" type="number" value="3"/></div>
+<div class="input-group"><label for="salesCharge">Variable-Price Fund Sales Charge (%)</label><input id="salesCharge" min="0" step=".01" type="number" value="1.5"/></div>
+</div>
+<button type="button" id="calculateHybrid">Calculate ASB Plus</button>
+</div>
+<div class="card">
+<h2>Allocation &amp; Asset Breakdown</h2>
+<div class="results-grid">
+<div class="result-box"><h3>Fixed Price</h3><div class="value" id="fixedAllocationRM">RM 0.00</div><small id="fixedAllocationPct">60%</small></div>
+<div class="result-box"><h3>Variable Price</h3><div class="value" id="variableAllocationRM">RM 0.00</div><small id="variableAllocationPct">40%</small></div>
+<div class="result-box warning"><h3>Estimated Sales Charge</h3><div class="value" id="salesChargeRM">RM 0.00</div></div>
+<div class="result-box profit"><h3>Capital After Sales Charge</h3><div class="value" id="netHybridCapital">RM 0.00</div></div>
+</div>
+<div class="scrollable-table"><table class="asnb-table"><thead><tr><th>Category</th><th>Example Funds</th><th>Allocation</th><th>Amount</th></tr></thead><tbody id="allocationRows"></tbody></table></div>
+</div>
+<div class="card">
+<h2>Return Simulation &amp; Projection</h2>
+<div class="results-grid">
+<div class="result-box"><h3>Estimated Base Return</h3><div class="value" id="hybridBaseReturn">RM 0.00</div></div>
+<div class="result-box profit"><h3>Estimated Campaign Bonus</h3><div class="value" id="hybridBonusReturn">RM 0.00</div></div>
+<div class="result-box profit"><h3>Total First-Year Return</h3><div class="value" id="hybridTotalReturn">RM 0.00</div></div>
+<div class="result-box"><h3>Estimated Value After One Year</h3><div class="value" id="hybridEndingValue">RM 0.00</div></div>
+</div>
+<p class="hint" id="hybridLockText">Lock-in period: 3 years.</p>
+<div class="chart-container"><canvas id="hybridChart"></canvas></div>
+</div>
+</section>
+
+<!-- TARGET PLANNER -->
+<section class="module-panel" id="module-target">
+<div class="module-heading"><h1>Target</h1><p>Set the profit or units you want, and see how much to invest, for how long, and in which fund.</p></div>
+<div class="card"><h2>1. Your Target</h2><div class="form-grid"><div class="input-group"><label for="tgType">I want to reach</label><select id="tgType"><option value="profit">Total profit (RM)</option><option value="units">Total investment units</option></select></div>
+<div class="input-group"><label for="tgAmount">Target amount</label><input id="tgAmount" type="number" min="0" value="10000" /></div>
+<div class="input-group"><label for="tgYears">Reach it within (years)</label><input id="tgYears" type="number" min="0" value="5" max="50"/></div>
+<div class="input-group"><label for="tgMonthly">Monthly budget (RM)</label><input id="tgMonthly" type="number" min="0" value="500" /></div>
+<div class="input-group"><label for="tgLump">Lump sum available now (RM)</label><input id="tgLump" type="number" min="0" value="5000" /></div>
+<div class="input-group"><label for="tgAge">Investor age</label><input id="tgAge" type="number" min="0" value="30" /></div>
+<div class="input-group"><label for="tgClass">Unit class</label><select id="tgClass"><option value="A">Class A</option><option value="B">Class B (zakat 2.57% of dividend)</option></select></div>
+<div class="input-group"><label for="tgWho">Investor category</label><select id="tgWho"><option value="bumi">Bumiputera</option><option value="other">Non-Bumiputera</option></select></div>
+<div class="input-group"><label for="tgMethod">How to invest</label><select id="tgMethod"><option value="auto">Recommend for me</option><option value="monthly">Monthly</option><option value="lump">Lump sum</option></select></div>
+</div></div>
+<div class="card"><h2>2. Your Plan</h2><div class="input-group"><label for="tgFund">Suggested fund (tap to choose another fund)</label><select id="tgFund"></select></div><div class="results-grid" id="tgResults" aria-live="polite"></div><p class="hint" id="tgWhy"></p><div class="chart-container"><canvas id="tgChart"></canvas></div><button type="button" class="secondary" id="tgPdf">Export My Plan Flowchart to PDF</button><p class="hint">Estimates only, not advice or a guarantee. Fixed-price funds only. Returns are assumptions based on declared rates and may change. Check eligibility and terms with ASNB.</p></div>
+</section>
+
+<!-- 5. ZAKAT CALCULATOR (Class A first, Class B second) -->
+<section class="module-panel" id="module-zakat">
+<div class="module-heading">
+  <h1>Zakat Calculation</h1>
+  <p>Estimate Class A (Wealth Zakat) and Class B (Auto-Deducted Dividend Zakat) using the assumptions entered.</p>
+</div>
+<div class="card">
+  <h2>Class A Zakat Calculator (Wealth / Haul &amp; Nisab Zakat)</h2>
+  <p style="font-size: 0.85rem; color: var(--text-light); margin-top: 0;">Calculates 2.5% Zakat on total accumulated investment balance once it meets or exceeds the Nisab threshold.</p>
+  <div class="form-grid">
+    <div class="input-group"><label for="zakatWealth">Total Eligible Balance (RM)</label><input id="zakatWealth" type="number" value="30000"/></div>
+    <div class="input-group"><label for="nisabThreshold">Current Nisab Threshold (RM)</label><input id="nisabThreshold" type="number" value="23500"/></div>
+  </div>
+  <div class="results-grid">
+    <div class="result-box"><h3>Nisab Status</h3><div class="value" id="zakatStatus">Above Nisab</div></div>
+    <div class="result-box warning"><h3>Zakat Payable (2.5%)</h3><div class="value" id="zakatPayable">RM 0.00</div></div>
+  </div>
+</div>
+<div class="card">
+  <h2>Class B Zakat Calculator (Income Distribution Deduction)</h2>
+  <p style="font-size: 0.85rem; color: var(--text-light); margin-top: 0;">Shows how Class B auto-deducts 2.57% Zakat directly from your annual dividend payout.</p>
+  <div class="form-grid">
+    <div class="input-group"><label for="classbPrincipal">Total ASB Investment (RM)</label><input id="classbPrincipal" type="number" value="10000"/></div>
+    <div class="input-group"><label for="classbGrossRate">Gross Dividend Rate (%)</label><input id="classbGrossRate" step="0.05" type="number" value="6"/></div>
+    <div class="input-group"><label for="classbZakatRate">Class B Zakat Rate (%)</label><input id="classbZakatRate" step="0.01" type="number" value="2.57"/></div>
+  </div>
+  <div class="results-grid">
+    <div class="result-box"><h3>Gross Dividend (RM)</h3><div class="value" id="cbGrossDiv">RM 0.00</div></div>
+    <div class="result-box warning"><h3>Zakat Deducted (RM)</h3><div class="value" id="cbZakatDeducted">RM 0.00</div></div>
+    <div class="result-box profit"><h3>Net Dividend Received (RM)</h3><div class="value" id="cbNetDiv">RM 0.00</div></div>
+    <div class="result-box profit"><h3>Effective Net Rate (%)</h3><div class="value" id="cbNetRate">0.00%</div></div>
+  </div>
+</div>
+</section>
+
+<!-- 6. ASNB COVR HIDUPMU -->
+<section class="module-panel" id="module-covr">
+<div class="module-heading">
+  <h1>ASNB COVR Hidupmu</h1>
+  <p>Explore the monthly contribution, investment allocation and takaful protection provided under each ASNB COVR plan.</p>
+</div>
+
+<div class="card">
+  <h2>1. Select Your COVR Plan</h2>
+  <div class="form-grid">
+    <div class="input-group">
+      <label for="covrPlan">Select ASNB COVR Plan</label>
+      <select id="covrPlan">
+        <option value="40">COVR 40 — RM40/month</option>
+        <option value="80">COVR 80 — RM80/month</option>
+        <option value="120">COVR 120 — RM120/month</option>
+        <option value="160">COVR 160 — RM160/month</option>
+        <option value="200">COVR 200 — RM200/month</option>
+      </select>
+    </div>
+  </div>
+  <div class="results-grid">
+    <div class="result-box"><h3>Total Monthly Contribution</h3><div class="value" id="covrMonthly">RM 40.00</div></div>
+    <div class="result-box"><h3>Total Annual Contribution</h3><div class="value" id="covrAnnual">RM 480.00</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>2. Monthly Contribution Allocation</h2>
+  <p class="hint">ASNB COVR combines investment and family takaful protection. The monthly plan contribution is allocated 75% to investment and 25% to takaful, based on the published product information.</p>
+  <div class="results-grid">
+    <div class="result-box profit"><h3>Investment Portion (75%) — Monthly</h3><div class="value" id="covrInvestmentMonthly">RM 30.00</div></div>
+    <div class="result-box warning"><h3>Takaful Portion (25%) — Monthly</h3><div class="value" id="covrTakafulMonthly">RM 10.00</div></div>
+    <div class="result-box profit"><h3>Investment Portion (75%) — Annual</h3><div class="value" id="covrInvestmentAnnual">RM 360.00</div></div>
+    <div class="result-box warning"><h3>Takaful Portion (25%) — Annual</h3><div class="value" id="covrTakafulAnnual">RM 120.00</div></div>
+  </div>
+  <p class="hint">These figures show the allocation of the plan contribution, not a guaranteed investment return. The value of variable-price fund investments may rise or fall. Takaful contribution rates may also be reviewed under the product terms.</p>
+</div>
+
+<div class="card">
+  <h2>3. Takaful Protection Benefits</h2>
+  <p class="hint">The benefit amounts below are automatically displayed according to the selected plan. Select whether the covered ASNB account is an Adult or Minor account to highlight the applicable benefit schedule.</p>
+  <div class="form-grid">
+    <div class="input-group">
+      <label for="covrCoveredType">Covered Account Type</label>
+      <select id="covrCoveredType">
+        <option value="adult">Adult</option>
+        <option value="minor">Minor</option>
+      </select>
+    </div>
+  </div>
+  <div class="scrollable-table" style="max-height:none">
+    <table class="asnb-table">
+      <thead><tr><th>Protection Benefit</th><th>Selected Covered Person</th><th>Other Account Type</th></tr></thead>
+      <tbody>
+        <tr><td>Death / Total &amp; Permanent Disability (TPD) — Natural Causes</td><td id="covrNaturalSelected">RM 30,000.00</td><td id="covrNaturalOther">RM 50,000.00</td></tr>
+        <tr><td>Death / TPD — Accidental Causes</td><td id="covrAccidentSelected">RM 60,000.00</td><td id="covrAccidentOther">RM 100,000.00</td></tr>
+        <tr><td>Critical Illness (CI) — Accelerated Benefit</td><td id="covrCriticalSelected">RM 15,000.00</td><td id="covrCriticalOther">RM 50,000.00</td></tr>
+        <tr><td>Immediate Death Expense (IDE) — Person Covered</td><td id="covrIdeSelected">RM 3,000.00</td><td id="covrIdeOther">RM 5,000.00</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="hint" id="covrBenefitNote">The selected benefit schedule is based on the published COVR Product Disclosure Sheet. All claims remain subject to the takaful certificate terms, conditions and exclusions.</p>
+</div>
+
+<div class="card">
+  <h2>4. Additional Family Immediate Death Expense (IDE)</h2>
+  <div class="results-grid">
+    <div class="result-box"><h3>Spouse</h3><div class="value" id="covrSpouseBenefit">RM 2,500.00</div><p class="hint">Adult account coverage only</p></div>
+    <div class="result-box"><h3>Children</h3><div class="value" id="covrChildrenBenefit">RM 1,000.00 each</div><p class="hint">Up to 3 children; adult account coverage only</p></div>
+  </div>
+  <p class="hint">These are separate IDE benefits, not a combined family coverage balance. The published schedule lists RM2,500 for a spouse and RM1,000 for each of up to three children. These family IDE benefits are not shown as payable for a Minor account.</p>
+</div>
+
+<div class="card">
+  <h2>5. Important Eligibility &amp; Waiting Period Information</h2>
+  <div class="scrollable-table" style="max-height:none">
+    <table class="asnb-table">
+      <thead><tr><th>Item</th><th>Published Information</th></tr></thead>
+      <tbody>
+        <tr><td>Adult entry age</td><td>18–69 years</td></tr>
+        <tr><td>Minor entry age</td><td>30 days–17 years</td></tr>
+        <tr><td>Critical illness waiting period</td><td>60 days for specified conditions; 30 days for other sickness-related conditions</td></tr>
+        <tr><td>TPD waiting period</td><td>6 months</td></tr>
+        <tr><td>Medical examination</td><td>No medical or health assessment is required at enrolment, according to ASNB product information</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">The 60-day critical illness waiting period applies to specified conditions listed in the Product Disclosure Sheet, including cancer, heart attack, coronary artery bypass surgery, serious coronary artery disease, and angioplasty/invasive coronary artery treatment. This summary is not a substitute for the full takaful certificate.</p>
+  <p class="hint">Educational illustration only. Confirm the latest plan details, eligibility, benefit schedule and certificate wording with ASNB / Takaful Ikhlas before subscribing or making a claim.</p>
+  <p><a href="https://www.asnb.com.my/campaign/asnb-covr" target="_blank" rel="noopener">View official ASNB COVR information</a> · <a href="https://www.asnb.com.my/img/covr/helaian%20produk/IKHLAS%20IDAMAN%20%2887%29_PDS%20v10.6%20%28ENG%29_ASNB%20%28clean%29.pdf" target="_blank" rel="noopener">View Takaful Product Disclosure Sheet (PDF)</a></p>
+</div>
+</section>
+
+</div>
+</main>
+</div>
+
+<script>
+let myChart = null;
+let lastResults = { tableMode: 'yearly', tableRows: [], tableHeaders: [] };
+
+function getNumber(id, fallback = 0) {
+    const el = document.getElementById(id);
+    if (!el) return fallback;
+    const value = parseFloat(el.value);
+    return Number.isFinite(value) ? value : fallback;
+}
+
+function formatRM(amount) {
+    const safeAmount = Number.isFinite(amount) ? amount : 0;
+    return 'RM ' + safeAmount.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function formatNumber(amount) {
+    const safeAmount = Number.isFinite(amount) ? amount : 0;
+    return safeAmount.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function simulateStrategy(strategy, depositAmount, annualRate, totalYears, captureTable, lumpSumMonth = 11) {
+    let balance = 0;
+    let invested = 0;
+    const yearly = [];
+    const monthly = [];
+    const rate = Math.max(0, annualRate) / 100;
+    const monthsPerYear = 12;
+
+    for (let year = 1; year <= totalYears; year++) {
+        let yearDividend = 0;
+        for (let month = 1; month <= monthsPerYear; month++) {
+            let deposit = 0;
+            if (strategy === 'monthly') {
+                deposit = depositAmount;
+            } else if (strategy === 'lump' && month === lumpSumMonth) {
+                deposit = depositAmount;
+            }
+            balance += deposit;
+            invested += deposit;
+            const monthlyDividend = balance * (rate / monthsPerYear);
+            yearDividend += monthlyDividend;
+
+            if (captureTable && year <= 2) {
+                monthly.push({
+                    period: 'Yr ' + year + ' - ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][month - 1],
+                    deposit: deposit,
+                    dividend: monthlyDividend,
+                    valueBeforeYearEndDividend: balance
+                });
+            }
+        }
+        balance += yearDividend;
+        yearly.push({ year: year, invested: invested, dividend: yearDividend, value: balance, profit: balance - invested });
+    }
+    return { endingValue: balance, invested: invested, profit: balance - invested, yearly: yearly, monthly: monthly };
+}
+
+function renderDividendTable(resultA, resultB, tableMode) {
+    const head = document.getElementById('breakdownHead');
+    const body = document.getElementById('breakdownBody');
+    if (!head || !body) return;
+
+    let headers, rows = [];
+    if (tableMode === 'monthly') {
+        headers = ['Month', 'Person A Deposit', 'Person A Dividend', 'Person A Value', 'Person B Deposit', 'Person B Dividend', 'Person B Value'];
+        const maxRows = Math.max(resultA.monthly.length, resultB.monthly.length);
+        for (let i = 0; i < maxRows; i++) {
+            const a = resultA.monthly[i] || {};
+            const b = resultB.monthly[i] || {};
+            rows.push([
+                a.period || b.period || '',
+                formatRM(a.deposit || 0), formatRM(a.dividend || 0), formatRM(a.valueBeforeYearEndDividend || 0),
+                formatRM(b.deposit || 0), formatRM(b.dividend || 0), formatRM(b.valueBeforeYearEndDividend || 0)
+            ]);
+        }
+    } else {
+        headers = ['Year', 'Person A Principal', 'Person A Dividend', 'Person A Total', 'Person B Principal', 'Person B Dividend', 'Person B Total'];
+        const maxRows = Math.max(resultA.yearly.length, resultB.yearly.length);
+        for (let i = 0; i < maxRows; i++) {
+            const a = resultA.yearly[i] || {};
+            const b = resultB.yearly[i] || {};
+            rows.push([
+                'Year ' + (a.year || b.year || ''),
+                formatRM(a.invested || 0), formatRM(a.dividend || 0), formatRM(a.value || 0),
+                formatRM(b.invested || 0), formatRM(b.dividend || 0), formatRM(b.value || 0)
+            ]);
+        }
+    }
+    head.innerHTML = '<tr>' + headers.map(h => '<th>' + h + '</th>').join('') + '</tr>';
+    body.innerHTML = rows.map(row => '<tr>' + row.map(cell => '<td>' + cell + '</td>').join('') + '</tr>').join('');
+    lastResults.tableHeaders = headers;
+    lastResults.tableRows = rows;
+}
+
+function renderComparison(resultA, resultB) {
+    const el = document.getElementById('comparisonBody');
+    if (!el) return;
+    const diffVal = resultA.endingValue - resultB.endingValue;
+    const diffInv = resultA.invested - resultB.invested;
+    const diffProf = resultA.profit - resultB.profit;
+    el.innerHTML = `
+        <tr><td><strong>Total Invested</strong></td><td>${formatRM(resultA.invested)}</td><td>${formatRM(resultB.invested)}</td><td>${formatRM(diffInv)}</td></tr>
+        <tr><td><strong>Ending Value</strong></td><td>${formatRM(resultA.endingValue)}</td><td>${formatRM(resultB.endingValue)}</td><td>${formatRM(diffVal)}</td></tr>
+        <tr><td><strong>Total Profit</strong></td><td>${formatRM(resultA.profit)}</td><td>${formatRM(resultB.profit)}</td><td>${formatRM(diffProf)}</td></tr>
+        <tr><td><strong>Profit / Invested</strong></td><td>${resultA.invested ? (resultA.profit / resultA.invested * 100).toFixed(2) : '0.00'}%</td><td>${resultB.invested ? (resultB.profit / resultB.invested * 100).toFixed(2) : '0.00'}%</td><td>${(resultA.invested && resultB.invested) ? ((resultA.profit / resultA.invested * 100) - (resultB.profit / resultB.invested * 100)).toFixed(2) : '0.00'}%</td></tr>
+    `;
+}
+
+function renderScenarios(monthlyAmt, lumpSumAmt, worstRate, baseRate, bestRate, years, lumpSumMonth) {
+    const el = document.getElementById('scenarioBody');
+    if (!el) return;
+    const scenarios = [{ name: 'Worst Case', rate: worstRate }, { name: 'Expected / Base Case', rate: baseRate }, { name: 'Best Case', rate: bestRate }];
+    el.innerHTML = scenarios.map(s => {
+        const a = simulateStrategy('monthly', monthlyAmt, s.rate, years, false);
+        const b = simulateStrategy('lump', lumpSumAmt, s.rate, years, false, lumpSumMonth);
+        return `<tr><td><strong>${s.name}</strong></td><td>${s.rate.toFixed(2)}%</td><td>${formatRM(a.endingValue)}</td><td>${formatRM(b.endingValue)}</td><td>${formatRM(a.endingValue - b.endingValue)}</td></tr>`;
+    }).join('');
+}
+
+function renderProjection(resultA, resultB) {
+    const el = document.getElementById('projectionBody');
+    if (!el) return;
+    const maxRows = Math.max(resultA.yearly.length, resultB.yearly.length);
+    el.innerHTML = Array.from({ length: maxRows }, (_, i) => {
+        const a = resultA.yearly[i] || {};
+        const b = resultB.yearly[i] || {};
+        return `<tr><td>Year ${a.year || b.year || ''}</td><td>${formatRM(a.invested || 0)}</td><td><strong>${formatRM(a.value || 0)}</strong></td><td>${formatRM(a.profit || 0)}</td><td>${formatRM(b.invested || 0)}</td><td><strong>${formatRM(b.value || 0)}</strong></td><td>${formatRM(b.profit || 0)}</td></tr>`;
+    }).join('');
+}
+
+function renderTimingComparison(lumpSumAmt, baseRate) {
+    const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const results = monthNames.map((name, index) => {
+        const month = index + 1;
+        const res = simulateStrategy('lump', lumpSumAmt, baseRate, 1, false, month);
+        return { month, name, dividend: res.yearly[0]?.dividend || 0, value: res.endingValue };
+    });
+    const nov = results[10]?.dividend || 0;
+    const el = document.getElementById('timingComparisonBody');
+    if (el) {
+        el.innerHTML = results.map(item => `<tr${item.month === 11 ? ' style="font-weight:700;"' : ''}><td>${item.name}${item.month === 11 ? ' (Default)' : ''}</td><td>${formatRM(lumpSumAmt)}</td><td>${formatRM(item.dividend)}</td><td><strong>${formatRM(item.value)}</strong></td><td>${formatRM(item.dividend - nov)}</td></tr>`).join('');
+    }
+    const canvas = document.getElementById('timingChart');
+    if (!canvas || typeof Chart === 'undefined') return;
+    if (window.timingChartInstance) window.timingChartInstance.destroy();
+    window.timingChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: results.map(i => i.name),
+            datasets: [{ label: 'Estimated 1st-Year Dividend', data: results.map(i => i.dividend), backgroundColor: 'rgba(2, 132, 199, 0.65)', borderColor: '#0284c7', borderWidth: 1 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, ticks: { callback: v => 'RM ' + Number(v).toLocaleString() } } }
+        }
+    });
+}
+
+function renderChart(resultA, resultB) {
+    const canvas = document.getElementById('growthChart');
+    if (!canvas || typeof Chart === 'undefined') return;
+    const labels = resultA.yearly.map(r => 'Year ' + r.year);
+    if (myChart) myChart.destroy();
+    myChart = new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                { label: 'Person A — Monthly DCA', data: resultA.yearly.map(r => r.value), borderColor: '#0284c7', backgroundColor: 'rgba(2, 132, 199, 0.10)', borderWidth: 3, fill: true, tension: 0.2 },
+                { label: 'Person B — Yearly Lump Sum', data: resultB.yearly.map(r => r.value), borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.10)', borderWidth: 3, fill: true, tension: 0.2 }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, ticks: { callback: v => 'RM ' + Number(v).toLocaleString() } } }
+        }
+    });
+}
+
+function calculateAll() {
+    const monthlyAmt = Math.max(0, getNumber('monthlyAmount'));
+    const lumpSumAmt = Math.max(0, getNumber('annualLumpSum'));
+    const baseRate = Math.max(0, getNumber('dividendRate'));
+    const worstRate = Math.max(0, getNumber('worstRate'));
+    const bestRate = Math.max(0, getNumber('bestRate'));
+    const totalYears = Math.max(1, Math.floor(getNumber('years', 1)));
+    const tableMode = document.getElementById('tableMode')?.value || 'yearly';
+    const lumpSumMonth = Math.min(12, Math.max(1, parseInt(document.getElementById('lumpSumMonth')?.value, 10) || 11));
+    const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const selectedLumpMonthName = monthNames[lumpSumMonth - 1];
+    const lbl = document.getElementById('lumpMonthLabel');
+    if (lbl) lbl.innerText = selectedLumpMonthName;
+
+    const resultA = simulateStrategy('monthly', monthlyAmt, baseRate, totalYears, true);
+    const resultB = simulateStrategy('lump', lumpSumAmt, baseRate, totalYears, true, lumpSumMonth);
+
+    const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+    setVal('aUnits', formatNumber(resultA.endingValue) + ' Units');
+    setVal('aInvested', formatRM(resultA.invested));
+    setVal('aTotalValue', formatRM(resultA.endingValue));
+    setVal('aProfit', formatRM(resultA.profit));
+
+    setVal('bUnits', formatNumber(resultB.endingValue) + ' Units');
+    setVal('bInvested', formatRM(resultB.invested));
+    setVal('bTotalValue', formatRM(resultB.endingValue));
+    setVal('bProfit', formatRM(resultB.profit));
+
+    renderComparison(resultA, resultB);
+    renderScenarios(monthlyAmt, lumpSumAmt, worstRate, baseRate, bestRate, totalYears, lumpSumMonth);
+    renderProjection(resultA, resultB);
+    renderChart(resultA, resultB);
+    renderTimingComparison(lumpSumAmt, baseRate);
+    renderDividendTable(resultA, resultB, tableMode);
+
+    // Variable-price
+    const varInv = Math.max(0, getNumber('varInvestment'));
+    const buyNav = Math.max(0.000001, getNumber('buyNav', 1));
+    const currentNav = Math.max(0, getNumber('currentNav'));
+    const varDistRate = Math.max(0, getNumber('varDistRate')) / 100;
+    const varUnits = varInv / buyNav;
+    const varMarketVal = varUnits * currentNav;
+    const varDividend = varMarketVal * varDistRate;
+    const varTotalGain = (varMarketVal - varInv) + varDividend;
+
+    setVal('varUnits', formatNumber(varUnits) + ' Units');
+    setVal('varMarketVal', formatRM(varMarketVal));
+    setVal('varDividend', formatRM(varDividend));
+    setVal('varTotalGain', formatRM(varTotalGain));
+
+    // Zakat Class A
+    const zakatWealth = Math.max(0, getNumber('zakatWealth'));
+    const nisabThreshold = Math.max(0, getNumber('nisabThreshold'));
+    if (zakatWealth >= nisabThreshold) {
+        setVal('zakatStatus', 'Above Nisab (Obligated)');
+        setVal('zakatPayable', formatRM(zakatWealth * 0.025));
+    } else {
+        setVal('zakatStatus', 'Below Nisab (Not Obligated)');
+        setVal('zakatPayable', formatRM(0));
+    }
+
+    // Zakat Class B
+    const cbPrincipal = Math.max(0, getNumber('classbPrincipal'));
+    const cbGrossRate = Math.max(0, getNumber('classbGrossRate'));
+    const cbZakatRate = Math.max(0, getNumber('classbZakatRate'));
+    const grossDiv = cbPrincipal * (cbGrossRate / 100);
+    const zakatDeducted = grossDiv * (cbZakatRate / 100);
+    const netDiv = grossDiv - zakatDeducted;
+    const netRate = cbGrossRate * (1 - cbZakatRate / 100);
+
+    setVal('cbGrossDiv', formatRM(grossDiv));
+    setVal('cbZakatDeducted', formatRM(zakatDeducted));
+    setVal('cbNetDiv', formatRM(netDiv));
+    setVal('cbNetRate', netRate.toFixed(2) + '%');
+
+    lastResults = { tableMode, tableRows: lastResults.tableRows, tableHeaders: lastResults.tableHeaders, lumpSumMonth, lumpSumMonthName: selectedLumpMonthName };
+}
+
+function exportPDFReport() {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+        alert('PDF library could not be loaded.');
+        return;
+    }
+    if (!lastResults.tableRows || !lastResults.tableRows.length) {
+        alert('Please calculate the dashboard first.');
+        return;
+    }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    const pageWidth = 297, pageHeight = 210, margin = 10;
+    const colCount = lastResults.tableHeaders.length;
+    const colWidth = (pageWidth - margin * 2) / colCount;
+    const rowHeight = 7;
+    let y = 12;
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(14);
+    doc.text(lastResults.tableMode === 'monthly' ? 'ASB / ASNB Monthly Dividend Table' : 'ASB / ASNB Yearly Dividend Table', margin, y);
+    y += 7;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.text('Generated: ' + new Date().toLocaleDateString('en-MY'), margin, y);
+    y += 7;
+
+    function drawCell(textValue, x, top, width, height, bold) {
+        doc.rect(x, top, width, height);
+        doc.setFont('helvetica', bold ? 'bold' : 'normal');
+        doc.setFontSize(7);
+        const clipped = String(textValue).length > 24 ? String(textValue).slice(0, 23) + '…' : String(textValue);
+        doc.text(clipped, x + 1.5, top + 4.5);
+    }
+    function drawHeader() {
+        for (let c = 0; c < colCount; c++) drawCell(lastResults.tableHeaders[c], margin + c * colWidth, y, colWidth, rowHeight, true);
+        y += rowHeight;
+    }
+    drawHeader();
+    for (let r = 0; r < lastResults.tableRows.length; r++) {
+        if (y + rowHeight > pageHeight - margin) { doc.addPage(); y = margin; drawHeader(); }
+        const row = lastResults.tableRows[r];
+        for (let c = 0; c < colCount; c++) drawCell(row[c], margin + c * colWidth, y, colWidth, rowHeight, false);
+        y += rowHeight;
+    }
+    doc.save(lastResults.tableMode === 'monthly' ? 'ASNB_Monthly_Dividend_Table.pdf' : 'ASNB_Yearly_Dividend_Table.pdf');
+}
+
+window.onload = function () {
+    // Navigation wiring
+    const navItems = [...document.querySelectorAll('.nav-item')];
+    const panels = [...document.querySelectorAll('.module-panel')];
+    function showModule(id) {
+        panels.forEach(p => p.classList.toggle('active', p.id === id));
+        navItems.forEach(b => b.classList.toggle('active', b.dataset.target === id));
+        const sidebar = document.getElementById('sidebar');
+        if (sidebar) sidebar.classList.remove('open');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (id === 'module-fixed' && typeof calculateAll === 'function') calculateAll();
+    }
+    navItems.forEach(b => b.addEventListener('click', () => showModule(b.dataset.target)));
+    const menuToggle = document.getElementById('menuToggle');
+    if (menuToggle) {
+        menuToggle.addEventListener('click', () => {
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar) sidebar.classList.toggle('open');
+        });
+    }
+
+    // Calculations
+    calculateAll();
+    document.querySelectorAll('input, select').forEach(input => {
+        input.addEventListener('input', () => {
+            calculateAll();
+        });
+    });
+
+    // ASB Plus calc wiring
+    const calcHybridBtn = document.getElementById('calculateHybrid');
+    function calcHybrid() {
+        const capital = Math.max(0, getNumber('hybridCapital'));
+        const fixedShareSel = document.getElementById('fixedShare');
+        const fixedPct = fixedShareSel ? Math.min(100, Math.max(0, parseFloat(fixedShareSel.value) || 60)) : 60;
+        const variablePct = 100 - fixedPct;
+        const varShareInput = document.getElementById('variableShare');
+        if (varShareInput) varShareInput.value = variablePct;
+
+        const fixed = capital * fixedPct / 100;
+        const variable = capital * variablePct / 100;
+        const chargeRate = Math.max(0, getNumber('salesCharge')) / 100;
+        const charge = variable * chargeRate;
+        const netVariable = variable - charge;
+
+        const fixedRate = Math.max(0, getNumber('fixedRate')) / 100;
+        const variableRate = Math.max(0, getNumber('variableRate')) / 100;
+        const bonusRate = Math.max(0, getNumber('campaignBonus')) / 100;
+
+        const base = (fixed * fixedRate) + (netVariable * variableRate);
+        const bonus = fixed * bonusRate;
+        const total = base + bonus;
+
+        const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+        setVal('fixedAllocationRM', formatRM(fixed));
+        const fixedAllocPctEl = document.getElementById('fixedAllocationPct');
+        if (fixedAllocPctEl) fixedAllocPctEl.textContent = fixedPct + '%';
+
+        setVal('variableAllocationRM', formatRM(variable));
+        const varAllocPctEl = document.getElementById('variableAllocationPct');
+        if (varAllocPctEl) varAllocPctEl.textContent = variablePct + '%';
+
+        setVal('salesChargeRM', formatRM(charge));
+        setVal('netHybridCapital', formatRM(fixed + netVariable));
+        setVal('hybridBaseReturn', formatRM(base));
+        setVal('hybridBonusReturn', formatRM(bonus));
+        setVal('hybridTotalReturn', formatRM(total));
+        setVal('hybridEndingValue', formatRM(fixed + netVariable + total));
+
+        const lockText = document.getElementById('hybridLockText');
+        if (lockText) lockText.textContent = 'Package: ASB Plus · Entered lock-in period: ' + getNumber('lockPeriod') + ' years. Check the official lock-in terms.';
+
+        const rowsEl = document.getElementById('allocationRows');
+        if (rowsEl) {
+            rowsEl.innerHTML = `<tr><td>Fixed Price</td><td>ASB / ASB 2</td><td>${fixedPct}%</td><td>${formatRM(fixed)}</td></tr><tr><td>Variable Price</td><td>ASN Imbang 2 / ASN Equity 5</td><td>${variablePct}%</td><td>${formatRM(variable)}</td></tr>`;
+        }
+
+        const canvas = document.getElementById('hybridChart');
+        if (canvas && window.Chart) {
+            if (window.hybridChartInstance) window.hybridChartInstance.destroy();
+            window.hybridChartInstance = new Chart(canvas.getContext('2d'), {
+                type: 'doughnut',
+                data: { labels: ['Fixed Price', 'Variable Price'], datasets: [{ data: [fixed, variable] }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+    }
+    if (calcHybridBtn) calcHybridBtn.addEventListener('click', calcHybrid);
+    ['hybridCapital','fixedShare','fixedRate','variableRate','campaignBonus','lockPeriod','salesCharge'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', calcHybrid);
+        if (el && el.tagName === 'SELECT') el.addEventListener('change', calcHybrid);
+    });
+    calcHybrid();
+
+    // COVR plan, contribution allocation and official benefit schedule
+    const covrPlan = document.getElementById('covrPlan');
+    const covrCoveredType = document.getElementById('covrCoveredType');
+    const covrBenefitSchedule = {
+        40:  { adult: { natural: 30000, accident: 60000, critical: 15000, ide: 3000 }, minor: { natural: 50000, accident: 100000, critical: 50000, ide: 5000 } },
+        80:  { adult: { natural: 60000, accident: 120000, critical: 30000, ide: 3000 }, minor: { natural: 100000, accident: 200000, critical: 100000, ide: 5000 } },
+        120: { adult: { natural: 90000, accident: 180000, critical: 45000, ide: 3000 }, minor: { natural: 150000, accident: 300000, critical: 150000, ide: 5000 } },
+        160: { adult: { natural: 120000, accident: 240000, critical: 60000, ide: 3000 }, minor: { natural: 200000, accident: 400000, critical: 200000, ide: 5000 } },
+        200: { adult: { natural: 150000, accident: 300000, critical: 75000, ide: 3000 }, minor: { natural: 250000, accident: 500000, critical: 250000, ide: 5000 } }
+    };
+
+    function updateCOVRCalculator() {
+        if (!covrPlan) return;
+        const monthly = Math.max(0, Number(covrPlan.value) || 40);
+        const annual = monthly * 12;
+        const investmentMonthly = monthly * 0.75;
+        const takafulMonthly = monthly * 0.25;
+        const coveredType = covrCoveredType && covrCoveredType.value === 'minor' ? 'minor' : 'adult';
+        const otherType = coveredType === 'adult' ? 'minor' : 'adult';
+        const selected = covrBenefitSchedule[monthly] || covrBenefitSchedule[40];
+        const selectedBenefits = selected[coveredType];
+        const otherBenefits = selected[otherType];
+
+        const setCOVRText = (id, value) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value;
+        };
+
+        setCOVRText('covrMonthly', formatRM(monthly));
+        setCOVRText('covrAnnual', formatRM(annual));
+        setCOVRText('covrInvestmentMonthly', formatRM(investmentMonthly));
+        setCOVRText('covrTakafulMonthly', formatRM(takafulMonthly));
+        setCOVRText('covrInvestmentAnnual', formatRM(investmentMonthly * 12));
+        setCOVRText('covrTakafulAnnual', formatRM(takafulMonthly * 12));
+
+        setCOVRText('covrNaturalSelected', formatRM(selectedBenefits.natural));
+        setCOVRText('covrNaturalOther', formatRM(otherBenefits.natural));
+        setCOVRText('covrAccidentSelected', formatRM(selectedBenefits.accident));
+        setCOVRText('covrAccidentOther', formatRM(otherBenefits.accident));
+        setCOVRText('covrCriticalSelected', formatRM(selectedBenefits.critical));
+        setCOVRText('covrCriticalOther', formatRM(otherBenefits.critical));
+        setCOVRText('covrIdeSelected', formatRM(selectedBenefits.ide));
+        setCOVRText('covrIdeOther', formatRM(otherBenefits.ide));
+
+        const spouse = document.getElementById('covrSpouseBenefit');
+        const children = document.getElementById('covrChildrenBenefit');
+        if (spouse) spouse.textContent = coveredType === 'adult' ? formatRM(2500) : 'Not applicable';
+        if (children) children.textContent = coveredType === 'adult' ? formatRM(1000) + ' each' : 'Not applicable';
+        setCOVRText('covrBenefitNote', 'Selected account: ' + (coveredType === 'adult' ? 'Adult' : 'Minor') +
+            '. Benefit values shown are from the published IKHLAS Idaman (ASNB COVR) Product Disclosure Sheet dated 23 July 2025. Claims are subject to the takaful certificate terms, conditions and exclusions.');
+    }
+
+    if (covrPlan) covrPlan.addEventListener('change', updateCOVRCalculator);
+    if (covrCoveredType) covrCoveredType.addEventListener('change', updateCOVRCalculator);
+    updateCOVRCalculator();
+
+    // Campaigns ticker
+    const asnbCampaigns = [
+        { tag: 'FEATURED CAMPAIGN', title: 'ASB Plus Investment Package', text: 'Explore a combination of fixed-price and variable-price funds, with package features and terms published by ASNB.', url: 'https://www.asnb.com.my/campaign/asb-plus-investment-package', link: 'View ASB Plus details' },
+        { tag: 'PROTECTION', title: 'ASNB COVR Hidupmu', text: 'Learn about ASNB COVR protection options and the current campaign information.', url: 'https://www.asnb.com.my/campaign/', link: 'View ASNB campaign details' },
+        { tag: 'INVESTMENT UPDATE', title: 'Unlock ASM – First ASM Investment Special', text: 'ASNB lists a first-investment special for eligible investors.', url: 'https://www.asnb.com.my/campaign/unlock-asm', link: 'View ASM campaign details' }
+    ];
+    let asnbCampaignIndex = 0;
+    function showAsnbCampaign(i) {
+        asnbCampaignIndex = (i + asnbCampaigns.length) % asnbCampaigns.length;
+        const a = asnbCampaigns[asnbCampaignIndex];
+        const tag = document.getElementById('asnbAdTag');
+        const title = document.getElementById('asnbAdTitle');
+        const text = document.getElementById('asnbAdText');
+        const link = document.getElementById('asnbAdLink');
+        if (tag) tag.textContent = a.tag;
+        if (title) title.textContent = a.title;
+        if (text) text.textContent = a.text;
+        if (link) { link.href = a.url; link.textContent = a.link + ' →'; }
+    }
+    const prevBtn = document.getElementById('asnbAdPrev');
+    const nextBtn = document.getElementById('asnbAdNext');
+    if (prevBtn) prevBtn.addEventListener('click', () => showAsnbCampaign(asnbCampaignIndex - 1));
+    if (nextBtn) nextBtn.addEventListener('click', () => showAsnbCampaign(asnbCampaignIndex + 1));
+    setInterval(() => showAsnbCampaign(asnbCampaignIndex + 1), 8000);
+};
+</script>
+<script>
+(function(){
+// name, type (F fixed, E equity, B balanced/conservative/sukuk), return %, charge %, Bumiputera only, cap RM
+const F=[['ASB','F',6,0,1,300000],['ASB 2','F',5.5,0,1,300000],['ASB 3 Didik','F',5.5,0,1],['ASM','F',5,0],['ASM 2 Wawasan','F',5,0],['ASM 3','F',5,0],];
+const BASE=F.map(f=>f[2]);
+const $=id=>document.getElementById(id), num=id=>Math.max(0,parseFloat($(id).value)||0);
+// Result of investing RM1 (monthly, or once) for n months; dividends credited yearly
+function sim(method,n,rate,charge){let bal=0,acc=0,out=[];for(let m=1;m<=n;m++){if(method=='monthly'||m==1)bal+=1/(1+charge);acc+=bal*rate/12;if(m%12==0||m==n){bal+=acc;acc=0;out.push({value:bal,paid:method=='monthly'?m:1});}}return out;}
+function solve(i,method,n,shift=0){const r=Math.max(0,F[i][2]+shift)/100,c=F[i][3]/100,price=1,end=sim(method,n,r,c).pop();
+ const per=$('tgType').value=='profit'?end.value-end.paid:end.value/price,T=num('tgAmount');
+ return {per,end,r,c,price,need:per>0?Math.ceil(T/per):Infinity};}
+const money=v=>isFinite(v)?formatRM(v):'Not reachable';
+const dur=n=>n?`${Math.floor(n/12)} yr ${n%12} mth`:'Over 50 years';
+function timeFor(i,method,budget){if(budget<10)return 0;for(let n=1;n<=600;n++){if(solve(i,method,n).per*budget>=num('tgAmount'))return n;}return 0;}
+function run(){
+ const zk=$('tgClass').value=='B'?1-0.0257:1;F.forEach((f,i)=>f[2]=BASE[i]*zk);
+ const years=Math.min(50,Math.max(1,num('tgYears'))),n=Math.round(years*12),bumi=$('tgWho').value=='bumi';
+ const kind='F';
+ plan=null;
+ if(!num('tgAmount')){$('tgResults').innerHTML='';$('tgWhy').textContent='Enter a target amount above zero to see your plan.';return;}
+ const ids=F.map((f,i)=>i).filter(i=>F[i][1]==kind&&(bumi||!F[i][4]));
+ const sug=ids.sort((a,b)=>solve(a,'monthly',n).need-solve(b,'monthly',n).need)[0];
+ const chosen=$('tgFund').value,own=chosen!==''&&+chosen!==sug&&(bumi||!F[+chosen][4]),best=own?+chosen:sug;
+ $('tgFund').innerHTML=F.map((f,i)=>`<option value="${i}" ${bumi||!f[4]?'':'disabled'}>${f[0]}</option>`).join('');
+ $('tgFund').value=String(best);
+ const m=solve(best,'monthly',n),l=solve(best,'lump',n),budget=num('tgMonthly'),cash=num('tgLump');
+ let method=$('tgMethod').value;
+ if(method=='auto')method=l.need<=cash?'lump':(m.need<=budget?'monthly':(timeFor(best,'lump',cash)&&(!timeFor(best,'monthly',budget)||timeFor(best,'lump',cash)<timeFor(best,'monthly',budget))?'lump':'monthly'));
+ const pick=method=='lump'?l:m, have=method=='lump'?cash:budget, fits=pick.need<=have, t=timeFor(best,method,have);
+ const amount=Math.max(10,pick.need), paid=amount*pick.end.paid, value=amount*pick.end.value, low=solve(best,method,n,-2);
+ const box=(h,v,c='')=>`<div class="result-box ${c}"><h3>${h}</h3><div class="value">${v}</div></div>`;
+ $('tgResults').innerHTML=box(own?'Your chosen fund':'Suggested fund',F[best][0],'profit')+box('Price type',kind=='F'?'Fixed (RM1.00)':'Variable (NAV)')+box('How to invest',method=='lump'?'One lump sum':'Monthly')+
+  box('Amount to finish in '+dur(n),money(amount)+(method=='monthly'?' / month':''),'profit')+box('Fits your budget?',fits?'Yes':'Short by '+money(pick.need-have),fits?'profit':'warning')+
+  box('Time needed if you invest '+money(have),dur(t),'profit')+box('Total you pay in',money(paid))+box('Estimated value',money(value))+box('Estimated profit',money(value-paid),'profit')+
+  box('Estimated units',isFinite(value)?formatNumber(value/pick.price):'-')+box('If return is 2 points lower',money(amount*low.end.value),'warning');
+ let why=(own?`You chose ${F[best][0]}. The suggestion for your answers is ${F[sug][0]}.`:`${F[best][0]} needs the smallest amount among the fixed-price funds you can invest in.`)+` Calculated at ${F[best][2].toFixed(2)}% a year${$('tgClass').value=='B'?' after 2.57% zakat on the dividend':''}.`;
+ if(num('tgAge')<18)why+=' Under 18: a parent or guardian must open and manage the account.';
+ if(F[best][5]&&paid>F[best][5])why+=` This exceeds the ${money(F[best][5])} limit for ${F[best][0]}, so split the rest into another fund.`;
+ $('tgWhy').textContent=why;
+ if(isFinite(amount))plan={type:$('tgType').value,target:num('tgAmount'),fund:F[best][0],kind,rate:F[best][2],method,amount,n,paid,value,fits,short:pick.need-have,t};
+ if(window.Chart&&isFinite(amount)){if(window.tgChartObj)window.tgChartObj.destroy();const y=sim(method,n,pick.r,pick.c);
+  window.tgChartObj=new Chart($('tgChart'),{type:'bar',data:{labels:y.map((_,k)=>'Year '+(k+1)),datasets:[{label:'Paid in',data:y.map(o=>o.paid*amount),backgroundColor:'#173650'},{label:'Estimated value',data:y.map(o=>o.value*amount),backgroundColor:'#0e8b83'}]},options:{responsive:true,maintainAspectRatio:false}});}
+}
+let plan=null;
+function flowPDF(){
+ if(!plan||!window.jspdf){alert(plan?'PDF library could not be loaded.':'Enter a target first.');return;}
+ const d=new window.jspdf.jsPDF(),p=plan,every=p.method=='monthly';
+ const text=(t,x,y,size,bold,col)=>{d.setFont('helvetica',bold?'bold':'normal');d.setFontSize(size);d.setTextColor(col||'#10243a');d.text(t,x,y,{align:'center'});};
+ const box=(x,y,w,h,title,lines,fill,edge)=>{d.setFillColor(fill);d.setDrawColor(edge);d.setLineWidth(1);d.roundedRect(x,y,w,h,4,4,'FD');text(title,x+w/2,y+8,11,false,'#475569');
+  let yy=y+16;lines.forEach(l=>{d.setFontSize(14);d.splitTextToSize(l,w-8).forEach(r=>{text(r,x+w/2,yy,14,true);yy+=6;});});};
+ const arrow=(x,y1,y2)=>{d.setDrawColor('#64748b');d.setFillColor('#64748b');d.setLineWidth(1);d.line(x,y1,x,y2-3);d.triangle(x-2.5,y2-3,x+2.5,y2-3,x,y2,'F');};
+ text('My Investment Plan',105,18,22,true);text('Follow the arrows from top to bottom',105,25,11);
+ const goal=p.type=='profit'?`Earn ${formatRM(p.target)} profit`:`Collect ${formatNumber(p.target)} units`;
+ box(35,31,140,24,'1. My goal',[goal],'#e8f5f3','#0e8b83');arrow(105,55,63);
+ box(35,63,140,24,'2. Where my money goes',[`${p.fund} (${p.kind=='F'?'price stays at RM1':'price goes up and down'})`],'#e0f2fe','#0284c7');arrow(105,87,95);
+ box(35,95,140,30,'3. What I do',[every?`Save ${formatRM(p.amount)} every month`:`Put in ${formatRM(p.amount)} once`,`Keep it for ${dur(p.n)}`],'#fef3c7','#e3a52e');arrow(105,125,133);
+ box(35,133,140,36,'4. What I may get',[`I put in ${formatRM(p.paid)}`,`It may grow to ${formatRM(p.value)}`,`Extra money: ${formatRM(p.value-p.paid)}`],'#ecfdf5','#10a37f');arrow(105,169,177);
+ d.setFillColor('#ffffff');d.setDrawColor('#173650');d.lines([[38,15],[-38,15],[-38,-15],[38,-15]],105,177,[1,1],'FD',true);
+ text('Can I afford it?',105,194,12,true);
+ d.setDrawColor('#64748b');d.line(67,192,55,192);d.line(143,192,155,192);arrow(55,192,215);arrow(155,192,215);
+ text('YES',60,188,12,true);text('NOT YET',150,188,12,true);
+ const on=['#d1fae5','#10a37f'],warn=['#fef3c7','#d97706'],off=['#f1f5f9','#cbd5e1'];
+ box(12,215,88,42,'',[every?'Start saving this month':'Invest the money now'],...(p.fits?on:off));
+ box(110,215,88,42,'',p.fits?['Save more or wait longer']:[`Find ${formatRM(p.short)} more${every?' a month':''}`,p.t?`or wait ${dur(p.t)}`:'or lower the goal'],...(p.fits?off:warn));
+ text('MY ANSWER',p.fits?56:154,222,11,true);
+ text(`This is an estimate, not a promise. It assumes ${p.rate.toFixed(2)}% a year${p.kind=='F'?'':', a 2% sales charge and RM1.00 per unit'}.`,105,272,9);
+ text(p.kind=='F'?'Returns can change. Check the latest terms with ASNB.':'Prices can fall and you can lose money. Check the latest terms with ASNB.',105,278,9);
+ d.save('My_Investment_Plan_Flowchart.pdf');
+}
+$('tgPdf').addEventListener('click',flowPDF);
+$('module-target').addEventListener('input',e=>{if(['tgWho'].includes(e.target.id))$('tgFund').value='';run();});
+run();
+})();
+</script>
+</body>
+</html>
